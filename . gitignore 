@@ -1,0 +1,4 @@
+.git-sha1-backup/
+.git-backup/
+.vscode/
+build/
