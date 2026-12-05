@@ -14,9 +14,7 @@ void expect(uint8_t a, uint8_t b, uint8_t c, uint8_t d) {
 }
 } // namespace
 
-void pinMode(uint8_t pin, uint8_t mode) {
-    modes[pin] = mode;
-}
+void pinMode(uint8_t pin, uint8_t mode) { modes[pin] = mode; }
 
 void digitalWrite(uint8_t pin, uint8_t value) {
     assert(modes[pin] == OUTPUT);
