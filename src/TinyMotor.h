@@ -9,6 +9,8 @@ private:
     uint8_t in4;
 
 public:
+    TinyMotor(uint8_t pin1, uint8_t pin2, uint8_t pin3, uint8_t pin4);
+
     void init();
     void moveForward();
     void moveBackward();

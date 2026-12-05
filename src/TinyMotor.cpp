@@ -1,5 +1,8 @@
-#include"TinyMotor.h"
+#include "TinyMotor.h"
 #include <Arduino.h>
+
+TinyMotor::TinyMotor(uint8_t pin1, uint8_t pin2, uint8_t pin3, uint8_t pin4)
+    : in1(pin1), in2(pin2), in3(pin3), in4(pin4) {}
 
 void TinyMotor::init() {
     // Initialization code here
@@ -7,6 +10,7 @@ void TinyMotor::init() {
     pinMode(in2, OUTPUT);
     pinMode(in3, OUTPUT);
     pinMode(in4, OUTPUT);
+    stopMotors();
 }
 
 void TinyMotor::moveForward() {
