@@ -28,7 +28,7 @@ jobs:
       - name: C++ static analysis
         run: cppcheck --enable=warning,performance,portability --error-exitcode=1 --std=c++11 -Itests/mocks src
       - name: Formatting check
-        run: clang-format-18 --dry-run --Werror src/TinyMotor.h src/TinyMotor.cpp examples/BasicMotor/BasicMotor.ino tests/mocks/Arduino.h tests/test_tinymotor.cpp
+        run: find src examples tests -type f \( -name '*.h' -o -name '*.cpp' -o -name '*.ino' \) -print0 | xargs -0 clang-format-18 --dry-run --Werror
       - name: Build and run unit tests
         run: |
           mkdir -p build
@@ -73,10 +73,13 @@ jobs:
           fi
           arduino-cli core update-index
           arduino-cli core install "$CORE"
-      - name: Compile example
+      - name: Compile all examples
         env:
           BOARDS: ${{ matrix.boards }}
         run: |
           for board in $BOARDS; do
-            arduino-cli compile --fqbn "$board" --library "$GITHUB_WORKSPACE" --warnings all examples/BasicMotor
+            for sketch in examples/*/; do
+              echo "Compiling $sketch for $board"
+              arduino-cli compile --fqbn "$board" --library "$GITHUB_WORKSPACE" --warnings all "$sketch"
+            done
           done
