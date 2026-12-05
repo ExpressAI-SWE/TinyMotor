@@ -1,0 +1,82 @@
+name: TinyMotor CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Lint, format and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install C++ tools
+        run: sudo apt-get update && sudo apt-get install -y clang-format-18 cppcheck
+      - name: Arduino library lint
+        uses: arduino/arduino-lint-action@v2
+        with:
+          project-type: library
+          compliance: specification
+          library-manager: false
+      - name: C++ static analysis
+        run: cppcheck --enable=warning,performance,portability --error-exitcode=1 --std=c++11 -Itests/mocks src
+      - name: Formatting check
+        run: clang-format-18 --dry-run --Werror src/TinyMotor.h src/TinyMotor.cpp examples/BasicMotor/BasicMotor.ino tests/mocks/Arduino.h tests/test_tinymotor.cpp
+      - name: Build and run unit tests
+        run: |
+          mkdir -p build
+          g++ -std=c++11 -Wall -Wextra -Werror -pedantic -Itests/mocks -Isrc src/TinyMotor.cpp tests/test_tinymotor.cpp -o build/test_tinymotor
+          ./build/test_tinymotor
+
+  compile:
+    name: Compile (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Uno and Nano
+            core: arduino:avr@1.8.8
+            boards: arduino:avr:uno arduino:avr:nano
+            url: ""
+          - name: ESP32
+            core: esp32:esp32@3.3.11
+            boards: esp32:esp32:esp32
+            url: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          - name: ESP8266
+            core: esp8266:esp8266@3.1.2
+            boards: esp8266:esp8266:generic
+            url: https://arduino.esp8266.com/stable/package_esp8266com_index.json
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: arduino/setup-arduino-cli@v2
+        with:
+          version: "1.x"
+      - name: Install board core
+        env:
+          CORE: ${{ matrix.core }}
+          BOARD_URL: ${{ matrix.url }}
+        run: |
+          arduino-cli config init
+          if [[ -n "$BOARD_URL" ]]; then
+            arduino-cli config add board_manager.additional_urls "$BOARD_URL"
+          fi
+          arduino-cli core update-index
+          arduino-cli core install "$CORE"
+      - name: Compile example
+        env:
+          BOARDS: ${{ matrix.boards }}
+        run: |
+          for board in $BOARDS; do
+            arduino-cli compile --fqbn "$board" --library "$GITHUB_WORKSPACE" --warnings all examples/BasicMotor
+          done
